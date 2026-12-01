@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.21)
+foreach(key IN ITEMS BUILD RAW DEST METADATA)
+    if(NOT DEFINED ${key})
+        message(FATAL_ERROR "Missing -D${key}")
+    endif()
+    get_filename_component(${key} "${${key}}" ABSOLUTE)
+endforeach()
+if(NOT EXISTS "${METADATA}")
+    message(FATAL_ERROR "Missing pack metadata: ${METADATA}")
+endif()
+if(EXISTS "${DEST}")
+    message(FATAL_ERROR "Choose a fresh output directory")
+endif()
+file(MAKE_DIRECTORY "${DEST}/models")
+foreach(bank RANGE 88 134 2)
+    if(bank EQUAL 94 OR bank EQUAL 102)
+        continue()
+    endif()
+    execute_process(COMMAND "${CMAKE_COMMAND}" "-DBUILD=${BUILD}" "-DRAW=${RAW}"
+        "-DOUTPUT=${DEST}/models/track-${bank}.glb" "-DBANK=${bank}"
+        "-DRUNTIME_DIR=${DEST}/objects" -P "${CMAKE_CURRENT_LIST_DIR}/convert.cmake"
+        COMMAND_ERROR_IS_FATAL ANY)
+endforeach()
+execute_process(COMMAND "${BUILD}/rage-coast-import" --pack "${DEST}/models"
+    "${DEST}/objects" "${DEST}/pack" "${METADATA}" COMMAND_ERROR_IS_FATAL ANY)
+file(REMOVE_RECURSE "${DEST}/objects")

@@ -1,0 +1,32 @@
+# A frame-rate change must leave the live renderer and its resource generation
+# intact. Exercise the actual settings application path during a retail race.
+string(RANDOM LENGTH 12 ALPHABET 0123456789abcdef id)
+set(root "${OUTPUT_ROOT}/live-fps-${RENDERER}-${id}")
+file(MAKE_DIRECTORY "${root}/assets")
+execute_process(COMMAND "${FIXTURE}" "${root}/assets" RESULT_VARIABLE result)
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "Cannot create native fixture: ${root}")
+endif()
+file(WRITE "${root}/game.ini" "[race]\nenabled=true\nmode=grand-prix\nseries=gp\nclass=0\ncourse=0\ncar=3\n[video]\nrenderer=${RENDERER}\nfps=144\ninternal_scale=1\n[modern]\nassets=${root}/assets\n[run]\nframes=2100\n[stop]\nscene=12\ntimer=700\n[hooks]\ncycle_fps_frames=1000,1060,1120,1180,1240,1300\n[diagnostics]\nrenderer_lifecycle=true\nmodern_dump=${root}/after.ppm\nmodern_dump_frame=1400\nmodern_dump_offscreen=true\n")
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env PSYZ_HEADLESS=1
+    SDL_AUDIODRIVER=dummy SDL_MAC_BACKGROUND_APP=1
+    "${GAME}" --config "${root}/game.ini" WORKING_DIRECTORY "${SOURCE}"
+    TIMEOUT 165 RESULT_VARIABLE result OUTPUT_VARIABLE output ERROR_VARIABLE error)
+set(log "${output}${error}")
+file(WRITE "${root}/game.log" "${log}")
+if(NOT result EQUAL 0 OR NOT EXISTS "${root}/after.ppm")
+    message(FATAL_ERROR "FPS switching failed or rendering stopped: ${root}\n${log}")
+endif()
+string(REGEX MATCHALL "smoke fps requested=[-0-9]+ active=[-0-9]+ ok=[01]" steps "${log}")
+set(expected "smoke fps requested=0 active=0 ok=1;smoke fps requested=-1 active=-1 ok=1;smoke fps requested=60 active=60 ok=1;smoke fps requested=120 active=120 ok=1;smoke fps requested=144 active=144 ok=1;smoke fps requested=0 active=0 ok=1")
+if(NOT steps STREQUAL expected)
+    message(FATAL_ERROR "Unexpected FPS transitions: ${steps}: ${root}")
+endif()
+foreach(event created destroyed)
+    string(REGEX MATCHALL "modern resources ${event} generation=" events "${log}")
+    list(LENGTH events count)
+    if(NOT count EQUAL 1)
+        message(FATAL_ERROR "FPS changes rebuilt GPU resources (${event}: ${count}): ${root}")
+    endif()
+endforeach()
+message(STATUS "Live ${RENDERER} FPS switching passed: ${root}")

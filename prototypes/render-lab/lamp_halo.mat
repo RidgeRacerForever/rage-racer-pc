@@ -1,0 +1,33 @@
+material {
+    name : CarLampHalo,
+    shadingModel : unlit,
+    blending : add,
+    culling : none,
+    depthWrite : false,
+    requires : [uv0],
+    variables : [intensity],
+    parameters : [
+        { type : float3, name : direction },
+        { type : float3, name : color }
+    ]
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs m) {
+        vec3 toEye = getWorldCameraPosition() - m.worldPosition.xyz;
+        float distance = max(length(toEye), 0.0001);
+        float facing = dot(toEye / distance, materialParams.direction);
+        m.intensity.x = clamp((facing - 0.1) * 2.0, 0.0, 1.0);
+        float radius = clamp(distance * 0.04, 6.0/32.0, 12.0/32.0);
+        vec2 corner = m.uv0 * 2.0 - 1.0;
+        m.worldPosition.xyz += mat3(getWorldFromViewMatrix()) * vec3(corner * radius, 0.0);
+    }
+}
+fragment {
+    void material(inout MaterialInputs m) {
+        prepareMaterial(m);
+        vec2 offset = getUV0() * 2.0 - 1.0;
+        float r2 = dot(offset, offset);
+        float halo = exp(-4.0 * r2) * (1.0 - smoothstep(0.3, 1.0, r2));
+        m.baseColor = vec4(materialParams.color * (0.65 * variable_intensity.x * halo), 1.0);
+    }
+}

@@ -1,0 +1,24 @@
+Modern HUD artwork — distribution record
+
+On 2026-11-14 the project owner approved the generated HUD artwork and authorized
+bundling it with the game: "wyglada swietnie. Robmy. Te mozemy bundlowac, bo nie
+sa na podstawie tego co bylo".
+
+The approved sources are labels.png, rank-digits-gold.png, timer-digits-white.png
+and race-announcements.png under assets/ui/hud/generated-v1. They were generated
+from saved text prompts with no reference-image inputs. The visual direction
+follows the broad style of console arcade racing. Full prompts, source hashes
+and the input declaration are recorded in generation.json and provenance.json.
+
+The bundled runtime atlas is a mechanical derivative of those four sources.
+The C preparation tool isolates semantic pieces, removes disconnected alpha
+flecks, preserves nearby antialiasing, premultiplies, resamples and packs them.
+It does not read original game sprites, disc data or the contextual mockup.
+The mockup includes an original game screenshot and is not a bundled asset.
+
+These files are classified as own content and distributed as part of Modern
+Rage Racer under the project owner's authorization. No separate public reuse
+or open-source asset license is introduced by this record. Existing game,
+font, library and other asset notices continue to apply to their own files.
+The existing speedometer has not been regenerated or included in this new
+own-artwork grant.

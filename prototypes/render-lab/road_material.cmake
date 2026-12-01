@@ -1,0 +1,21 @@
+# Reuse the production road shader with Filament's sampler and varying names.
+file(READ "${native}" source)
+string(FIND "${source}" "float asphaltHash(" first)
+string(FIND "${source}" "// Follow each channel" last)
+if(first LESS 0 OR last LESS_EQUAL first)
+    message(FATAL_ERROR "Cannot locate the native asphalt shader")
+endif()
+math(EXPR count "${last} - ${first}")
+string(SUBSTRING "${source}" ${first} ${count} asphalt)
+# Filament uploads straight-alpha sRGB textures. The SDL samples are premultiplied.
+string(REPLACE "t.rgb / max(t.a, 0.001)" "t.rgb" asphalt "${asphalt}")
+string(REPLACE "sampleColor.rgb / max(sampleColor.a, 0.001)" "sampleColor.rgb" asphalt "${asphalt}")
+string(REPLACE "materialTexture" "materialParams_albedo" asphalt "${asphalt}")
+string(REPLACE "textureGrad(roadAtlas" "textureGrad(materialParams_pavement" asphalt "${asphalt}")
+string(REPLACE "material.roadPreview.x" "materialParams.roadKind" asphalt "${asphalt}")
+string(REPLACE "roadPaint." "variable_road." asphalt "${asphalt}")
+# Paint colours in the SDR reference shader are encoded for display.
+string(REPLACE "mix(base, stripe, paint)" "mix(base, pow(stripe, vec3(2.2)), paint)" asphalt "${asphalt}")
+file(READ "${template}" body)
+string(REPLACE "// RAGE_ASPHALT" "${asphalt}" body "${body}")
+file(WRITE "${output}" "${body}")

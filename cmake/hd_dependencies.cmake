@@ -1,0 +1,55 @@
+include(FetchContent)
+# Ship the decoder statically; players do not need an image-codec installation.
+set(WEBP_BUILD_ANIM_UTILS OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_CWEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_DWEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_GIF2WEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_IMG2WEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_VWEBP OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_WEBPINFO OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_WEBPMUX OFF CACHE BOOL "" FORCE)
+set(WEBP_BUILD_EXTRAS OFF CACHE BOOL "" FORCE)
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(rage_webp
+    URL https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz
+    URL_HASH SHA256=e4ab7009bf0629fd11982d4c2aa83964cf244cffba7347ecd39019a9e38c4564)
+FetchContent_MakeAvailable(rage_webp)
+add_library(rage-hd-image STATIC ${PROJECT_SOURCE_DIR}/src/port/modern/modern_image.c
+    ${PROJECT_SOURCE_DIR}/src/port/modern/modern_png.c)
+target_include_directories(rage-hd-image PUBLIC ${PROJECT_SOURCE_DIR}/src PRIVATE ${rage_webp_SOURCE_DIR}/src)
+target_link_libraries(rage-hd-image PUBLIC SDL3::SDL3 PRIVATE webpdecoder)
+
+add_library(rage-hd-network INTERFACE)
+if(ANDROID)
+    # Android uses the system HTTPS stack through SDL JNI.
+elseif(WIN32)
+    target_link_libraries(rage-hd-network INTERFACE winhttp)
+else()
+    include(${PROJECT_SOURCE_DIR}/cmake/http_dependencies.cmake)
+    target_link_libraries(rage-hd-network INTERFACE rage-http-network)
+endif()
+
+if(NOT ANDROID)
+    add_executable(rage-hd-optimize ${PROJECT_SOURCE_DIR}/tools/hd_pack_optimize.c
+        ${PROJECT_SOURCE_DIR}/src/port/hd_pack.c)
+    target_include_directories(rage-hd-optimize PRIVATE ${PROJECT_SOURCE_DIR}/src ${rage_webp_SOURCE_DIR}/src)
+    target_link_libraries(rage-hd-optimize PRIVATE rage-render-world rage-content rage-hd-image rage-json webp SDL3::SDL3)
+endif()
+if(NOT ANDROID)
+    add_executable(rage-hd-publish ${PROJECT_SOURCE_DIR}/tools/hd_pack_publish.c
+        ${PROJECT_SOURCE_DIR}/src/port/hd_pack.c)
+    target_include_directories(rage-hd-publish PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    target_link_libraries(rage-hd-publish PRIVATE rage-render-world rage-content rage-hd-image rage-json SDL3::SDL3)
+    add_executable(rage-hd-server ${PROJECT_SOURCE_DIR}/server/hd_server.c)
+    target_link_libraries(rage-hd-server PRIVATE SDL3::SDL3)
+    if(WIN32)
+        target_link_libraries(rage-hd-server PRIVATE ws2_32)
+        target_compile_definitions(rage-hd-server PRIVATE _CRT_SECURE_NO_WARNINGS)
+    endif()
+endif()
+if(NOT ANDROID)
+    add_executable(rage-hd-fetch ${PROJECT_SOURCE_DIR}/tools/hd_pack_fetch.c
+        ${PROJECT_SOURCE_DIR}/src/port/hd_download.c ${PROJECT_SOURCE_DIR}/src/port/hd_pack.c)
+    target_include_directories(rage-hd-fetch PRIVATE ${PROJECT_SOURCE_DIR}/src)
+    target_link_libraries(rage-hd-fetch PRIVATE rage-render-world rage-content rage-json rage-hd-image rage-hd-network SDL3::SDL3)
+endif()

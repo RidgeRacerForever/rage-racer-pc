@@ -1,0 +1,8 @@
+file(READ "${INPUT}" bytes HEX)
+string(REGEX REPLACE "(..)" "0x\\1," bytes "${bytes}")
+set(pattern "")
+foreach(index RANGE 0 15)
+    string(APPEND pattern "0x[0-9a-f][0-9a-f],")
+endforeach()
+string(REGEX REPLACE "(${pattern})" "\\1\n" bytes "${bytes}")
+file(WRITE "${OUTPUT}" "/* Own menu artwork; assets/provenance.json. */\nstatic const unsigned char s_menuArtPng[]={\n${bytes}\n};\n")

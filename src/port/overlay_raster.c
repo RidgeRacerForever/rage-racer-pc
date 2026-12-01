@@ -1,0 +1,372 @@
+#include "overlay_raster.h"
+#include "online/model.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "third_party/stb_truetype.h"
+
+#include "fonts/ibm_plex_sans.ttf.inc"
+
+typedef struct Color {
+    float r, g, b, a;
+} Color;
+
+static const Color kPanel = {0.075f, 0.082f, 0.102f, 0.96f};
+static const Color kAccent = {0.27f, 0.62f, 1.0f, 1.0f};
+static const Color kText = {0.93f, 0.95f, 0.98f, 1.0f};
+static const Color kMuted = {0.60f, 0.65f, 0.73f, 1.0f};
+
+static Color WithAlpha(Color c, float a) {
+    c.a = a;
+    return c;
+}
+
+/* ---- surface ---- */
+
+int OverlaySurfaceResize(OverlaySurface *surface, int width, int height) {
+    size_t bytes = (size_t)width * (size_t)(height + 1) * 4u;
+
+    if (width == surface->w && height + 1 == surface->h &&
+        surface->pixels != NULL) {
+        return 1;
+    }
+    free(surface->pixels);
+    surface->pixels = (uint8_t *)calloc(1, bytes);
+    surface->w = surface->pixels != NULL ? width : 0;
+    surface->h = surface->pixels != NULL ? height + 1 : 0;
+    return surface->pixels != NULL;
+}
+
+void OverlaySurfaceRelease(OverlaySurface *surface) {
+    free(surface->pixels);
+    *surface = (OverlaySurface){0};
+}
+
+static float Clamp01(float v) { return v < 0.0f ? 0.0f : v > 1.0f ? 1.0f : v; }
+
+static void BlendPixel(OverlaySurface *s, int x, int y, Color c, float coverage) {
+    uint8_t *p;
+    float a = c.a * coverage;
+    float keep = 1.0f - a;
+
+    /* The last row is the solid texel, not part of the panel. */
+    if (x < 0 || y < 0 || x >= s->w || y >= s->h - 1 || a <= 0.0f) return;
+    p = s->pixels + ((size_t)y * (size_t)s->w + (size_t)x) * 4u;
+    p[0] = (uint8_t)(c.r * a * 255.0f + p[0] * keep + 0.5f);
+    p[1] = (uint8_t)(c.g * a * 255.0f + p[1] * keep + 0.5f);
+    p[2] = (uint8_t)(c.b * a * 255.0f + p[2] * keep + 0.5f);
+    p[3] = (uint8_t)(a * 255.0f + p[3] * keep + 0.5f);
+}
+
+/* ---- shapes ---- */
+
+static float RoundRectDistance(float px, float py, float x, float y, float w,
+                               float h, float r) {
+    float cx = x + w * 0.5f;
+    float cy = y + h * 0.5f;
+    float qx = fabsf(px - cx) - (w * 0.5f - r);
+    float qy = fabsf(py - cy) - (h * 0.5f - r);
+    float ox = qx > 0.0f ? qx : 0.0f;
+    float oy = qy > 0.0f ? qy : 0.0f;
+    float inside = qx > qy ? qx : qy;
+
+    return sqrtf(ox * ox + oy * oy) + (inside < 0.0f ? inside : 0.0f) - r;
+}
+
+static void FillRoundRect(OverlaySurface *s, float x, float y, float w, float h,
+                          float r, Color c) {
+    int x0 = (int)floorf(x) - 1, x1 = (int)ceilf(x + w) + 1;
+    int y0 = (int)floorf(y) - 1, y1 = (int)ceilf(y + h) + 1;
+    int ix, iy;
+
+    for (iy = y0; iy < y1; iy++) {
+        for (ix = x0; ix < x1; ix++) {
+            float d = RoundRectDistance((float)ix + 0.5f, (float)iy + 0.5f, x,
+                                        y, w, h, r);
+            BlendPixel(s, ix, iy, c, Clamp01(0.5f - d));
+        }
+    }
+}
+
+/* A capsule: the thick line segment the chevrons are made of. */
+static void DrawSegment(OverlaySurface *s, float ax, float ay, float bx,
+                        float by, float width, Color c) {
+    float minX = (ax < bx ? ax : bx) - width - 1.0f;
+    float maxX = (ax > bx ? ax : bx) + width + 1.0f;
+    float minY = (ay < by ? ay : by) - width - 1.0f;
+    float maxY = (ay > by ? ay : by) + width + 1.0f;
+    float ex = bx - ax, ey = by - ay;
+    float length2 = ex * ex + ey * ey;
+    int ix, iy;
+
+    for (iy = (int)floorf(minY); iy < (int)ceilf(maxY); iy++) {
+        for (ix = (int)floorf(minX); ix < (int)ceilf(maxX); ix++) {
+            float px = (float)ix + 0.5f - ax;
+            float py = (float)iy + 0.5f - ay;
+            float t = length2 > 0.0f ? (px * ex + py * ey) / length2 : 0.0f;
+            float qx, qy, d;
+
+            t = Clamp01(t);
+            qx = px - ex * t;
+            qy = py - ey * t;
+            d = sqrtf(qx * qx + qy * qy) - width * 0.5f;
+            BlendPixel(s, ix, iy, c, Clamp01(0.5f - d));
+        }
+    }
+}
+
+/* ---- text ---- */
+
+static stbtt_fontinfo s_font;
+static int s_fontState;
+
+int OverlayFontReady(void) {
+    int offset;
+
+    if (s_fontState != 0) return s_fontState > 0;
+    offset = stbtt_GetFontOffsetForIndex(ibm_plex_sans_ttf, 0);
+    if (offset < 0 || (size_t)offset >= ibm_plex_sans_ttf_len ||
+        !stbtt_InitFont(&s_font, ibm_plex_sans_ttf, offset)) {
+        s_fontState = -1;
+        return 0;
+    }
+    s_fontState = 1;
+    return 1;
+}
+
+static float TextWidth(const char *text, float em) {
+    float scale = stbtt_ScaleForMappingEmToPixels(&s_font, em);
+    float width = 0.0f;
+
+    for (; *text != '\0'; text++) {
+        int advance, bearing;
+
+        stbtt_GetCodepointHMetrics(&s_font, (unsigned char)*text, &advance,
+                                   &bearing);
+        width += (float)advance * scale;
+    }
+    return width;
+}
+
+typedef enum TextAlign { ALIGN_LEFT, ALIGN_CENTRE, ALIGN_RIGHT } TextAlign;
+
+static void DrawText(OverlaySurface *s, float x, float baseline, float em,
+                     const char *text, Color c, TextAlign align) {
+    enum { GLYPH_MAX = 256 };
+    static uint8_t glyph[GLYPH_MAX * GLYPH_MAX];
+    float scale = stbtt_ScaleForMappingEmToPixels(&s_font, em);
+    float width = TextWidth(text, em);
+
+    x -= align == ALIGN_CENTRE ? width * 0.5f
+         : align == ALIGN_RIGHT ? width : 0.0f;
+    for (; *text != '\0'; text++) {
+        int codepoint = (unsigned char)*text;
+        int advance, bearing, x0, y0, x1, y1, gx, gy;
+
+        stbtt_GetCodepointHMetrics(&s_font, codepoint, &advance, &bearing);
+        stbtt_GetCodepointBitmapBox(&s_font, codepoint, scale, scale, &x0, &y0,
+                                    &x1, &y1);
+        if (x1 - x0 > 0 && y1 - y0 > 0 && x1 - x0 <= GLYPH_MAX &&
+            y1 - y0 <= GLYPH_MAX) {
+            int gw = x1 - x0, gh = y1 - y0;
+            int ox = (int)floorf(x + 0.5f) + x0;
+            int oy = (int)floorf(baseline + 0.5f) + y0;
+
+            stbtt_MakeCodepointBitmap(&s_font, glyph, gw, gh, gw, scale, scale,
+                                      codepoint);
+            for (gy = 0; gy < gh; gy++) {
+                for (gx = 0; gx < gw; gx++) {
+                    uint8_t coverage = glyph[gy * gw + gx];
+                    if (coverage != 0) {
+                        BlendPixel(s, ox + gx, oy + gy, c,
+                                   (float)coverage / 255.0f);
+                    }
+                }
+            }
+        }
+        x += (float)advance * scale;
+    }
+}
+
+/* ---- the panel ---- */
+
+
+int OverlaySurfaceDump(const OverlaySurface *surface, const char *path) {
+    FILE *file = fopen(path, "wb");
+    int x, y;
+
+    if (file == NULL) return 0;
+    fprintf(file, "P6\n%d %d\n255\n", surface->w, surface->h - 1);
+    for (y = 0; y < surface->h - 1; y++) {
+        for (x = 0; x < surface->w; x++) {
+            const uint8_t *p = surface->pixels +
+                               ((size_t)y * (size_t)surface->w + (size_t)x) * 4u;
+            int keep = 255 - p[3];
+            uint8_t rgb[3];
+
+            rgb[0] = (uint8_t)(p[0] + 40 * keep / 255);
+            rgb[1] = (uint8_t)(p[1] + 40 * keep / 255);
+            rgb[2] = (uint8_t)(p[2] + 40 * keep / 255);
+            fwrite(rgb, 1, 3, file);
+        }
+    }
+    fclose(file);
+    return 1;
+}
+
+/* ---- the touch pad ---- */
+
+static void StrokePolygon(OverlaySurface *s, const float *points, int count,
+                          float width, Color c) {
+    int i;
+
+    for (i = 0; i < count; i++) {
+        const float *a = &points[i * 2];
+        const float *b = &points[((i + 1) % count) * 2];
+
+        DrawSegment(s, a[0], a[1], b[0], b[1], width, c);
+    }
+}
+
+static void StrokeCircle(OverlaySurface *s, float cx, float cy, float radius,
+                         float width, Color c) {
+    enum { SEGMENTS = 28 };
+    float points[SEGMENTS * 2];
+    int i;
+
+    for (i = 0; i < SEGMENTS; i++) {
+        float angle = (float)i * 6.2831853f / (float)SEGMENTS;
+
+        points[i * 2] = cx + cosf(angle) * radius;
+        points[i * 2 + 1] = cy + sinf(angle) * radius;
+    }
+    StrokePolygon(s, points, SEGMENTS, width, c);
+}
+
+static void PaintTouchSymbol(OverlaySurface *s, int control, float cx, float cy,
+                             float size, Color c) {
+    const float stroke = size * 0.1f;
+    const float r = size * 0.28f;
+
+    switch (control) {
+    case TOUCH_UP:
+    case TOUCH_DOWN:
+    case TOUCH_LEFT:
+    case TOUCH_RIGHT: {
+        float dx = control == TOUCH_LEFT ? -1.0f : control == TOUCH_RIGHT ? 1.0f : 0.0f;
+        float dy = control == TOUCH_UP ? -1.0f : control == TOUCH_DOWN ? 1.0f : 0.0f;
+        float tipX = cx + dx * r, tipY = cy + dy * r;
+        float backX = cx - dx * r, backY = cy - dy * r;
+
+        DrawSegment(s, backX - dy * r, backY + dx * r, tipX, tipY, stroke, c);
+        DrawSegment(s, backX + dy * r, backY - dx * r, tipX, tipY, stroke, c);
+        break;
+    }
+    case TOUCH_CROSS:
+        DrawSegment(s, cx - r, cy - r, cx + r, cy + r, stroke, c);
+        DrawSegment(s, cx - r, cy + r, cx + r, cy - r, stroke, c);
+        break;
+    case TOUCH_SQUARE: {
+        const float p[8] = {cx - r, cy - r, cx + r, cy - r, cx + r, cy + r,
+                            cx - r, cy + r};
+
+        StrokePolygon(s, p, 4, stroke, c);
+        break;
+    }
+    case TOUCH_CIRCLE:
+        StrokeCircle(s, cx, cy, r * 1.1f, stroke, c);
+        break;
+    case TOUCH_TRIANGLE: {
+        const float p[6] = {cx, cy - r * 1.15f, cx + r * 1.1f, cy + r * 0.8f,
+                            cx - r * 1.1f, cy + r * 0.8f};
+
+        StrokePolygon(s, p, 3, stroke, c);
+        break;
+    }
+    default:
+        break;
+    }
+}
+
+static const char *TouchLabel(int control) {
+    switch (control) {
+    case TOUCH_L1: return "L1";
+    case TOUCH_R1: return "R1";
+    case TOUCH_START: return "START";
+    case TOUCH_SETTINGS: return "MENU";
+    default: return NULL;
+    }
+}
+
+static Color TouchTint(int control) {
+    switch (control) {
+    case TOUCH_CROSS: return (Color){0.55f, 0.72f, 1.0f, 1.0f};
+    case TOUCH_SQUARE: return (Color){1.0f, 0.62f, 0.82f, 1.0f};
+    case TOUCH_CIRCLE: return (Color){1.0f, 0.5f, 0.48f, 1.0f};
+    case TOUCH_TRIANGLE: return (Color){0.5f, 0.9f, 0.62f, 1.0f};
+    default: return (Color){1.0f, 1.0f, 1.0f, 1.0f};
+    }
+}
+
+void OverlayPaintTouchAtlas(OverlaySurface *surface, const TouchLayout *layout) {
+    int control, pressed;
+
+    memset(surface->pixels, 0, (size_t)surface->w * (size_t)surface->h * 4u);
+    for (control = 0; control < TOUCH_CONTROL_COUNT; control++) {
+        for (pressed = 0; pressed < 2; pressed++) {
+            const TouchRect *rect = &layout->rect[control];
+            const Color tint = TouchTint(control);
+            const float w = rect->w, h = rect->h;
+            const char *label = TouchLabel(control);
+            int ox, oy;
+            Color fill = WithAlpha(tint, pressed ? 0.55f : 0.14f);
+            Color edge = WithAlpha(tint, pressed ? 0.95f : 0.45f);
+            Color ink = WithAlpha(tint, pressed ? 1.0f : 0.7f);
+            float radius = label != NULL ? h * 0.5f : w * 0.5f;
+            float em = h * 0.42f;
+
+            TouchAtlasOrigin(layout, control, pressed, &ox, &oy);
+            FillRoundRect(surface, (float)ox, (float)oy, w, h, radius, fill);
+            if (label == NULL) {
+                StrokeCircle(surface, (float)ox + w * 0.5f, (float)oy + h * 0.5f,
+                             w * 0.5f - 1.0f, 2.0f, edge);
+            }
+            if (label != NULL) {
+                DrawText(surface, (float)ox + w * 0.5f,
+                         (float)oy + h * 0.5f + em * 0.35f, em, label, ink,
+                         ALIGN_CENTRE);
+            } else {
+                PaintTouchSymbol(surface, control, (float)ox + w * 0.5f,
+                                 (float)oy + h * 0.5f, w, ink);
+            }
+        }
+    }
+}
+
+/* In-race overlays only. Full online menus use console_online.c directly. */
+void OverlayPaintOnlineRace(OverlaySurface *surface,const OnlineView *view,float scale) {
+    if(!surface||!surface->pixels||!view||!view->racing||view->panel||!OverlayFontReady())return;
+    memset(surface->pixels,0,(size_t)surface->w*(size_t)surface->h*4u);
+    uint8_t *solid=surface->pixels+(size_t)(surface->h-1)*(size_t)surface->w*4u;
+    for(int x=0;x<surface->w;x++)solid[x*4+3]=255;
+    float s=scale;
+    if(!view->raceReady)FillRoundRect(surface,0,0,(float)surface->w,(float)(surface->h-1),14*s,kPanel);
+    if(OnlineViewJoining(view)&&!view->raceReady){
+        DrawText(surface,28*s,43*s,24*s,OnlineViewStarting(view)?"Get ready":"Joining race",kText,ALIGN_LEFT);
+        DrawText(surface,28*s,98*s,23*s,"Synchronizing...",kAccent,ALIGN_LEFT);
+        DrawText(surface,28*s,139*s,15*s,"Preparing the track and your car.",kMuted,ALIGN_LEFT);
+        return;
+    }
+    if(view->replaying){
+        FillRoundRect(surface,0,0,94*s,32*s,2*s,(Color){.57f,.13f,.15f,.96f});
+        DrawText(surface,12*s,23*s,17*s,"REPLAY",kText,ALIGN_LEFT);
+    }
+    else if(view->notification[0])DrawText(surface,12*s,30*s,14*s,view->notification,kText,ALIGN_LEFT);
+    else if(view->arcade&&view->localSeat<0&&view->takeoverSeconds>0){
+        char text[80];snprintf(text,sizeof(text),"Joining the race in %d...",view->takeoverSeconds);
+        DrawText(surface,12*s,30*s,14*s,text,kText,ALIGN_LEFT);
+    }
+}

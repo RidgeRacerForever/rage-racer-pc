@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "status": "approved-integrated-bundled",
+  "generator": "built-in image_gen",
+  "reference_image_inputs": [],
+  "art_direction": "Original high-resolution artwork in the broad visual language of late-1990s console arcade racing; existing upgraded speedometer is preserved.",
+  "category": "own",
+  "rights_review": "Approved by the project owner for bundling as own artwork; no new open-source reuse license.",
+  "assets": [
+    {
+      "file": "labels.png",
+      "prompt": "Use case: stylized-concept. Asset type: production racing videogame HUD lettering asset sheet, newly authored, high resolution, actual transparent background.\nCreate an original coherent set of 8 standalone HUD wordmarks in the visual language of late-1990s Japanese console arcade circuit racing: emphatic forward-italic heavy grotesk uppercase, thick white faces, fine dark charcoal edge and short hard black extrusion toward lower right. Very readable at game size. Crisp anti-aliased curves, clean edges, modest highlights, no pixel art.\nTop six rows, one independent wide wordmark each, with exact texts: \"RANK\", \"RECORD\", \"LAP\", \"BEST LAP\", \"TOTAL TIME\", \"TIME ATTACK\". Each sits on a narrow vivid racing-red lacquered rectangular strip with a delicate inset highlight and bevel; tight strip around lettering, not a large panel. Keep this family homogeneous, energetic and understated, rather than ornate. Strips have straight horizontal edges; italic lettering leans right.\nLast two rows exact text \"TIME LIMIT\" and \"LAP TIME\": white italic lettering with subtle charcoal extrusion, freely floating WITHOUT any red strip or backplate.\nLayout: tall transparent asset canvas around 1536 by 2048, eight generous separated horizontal rows, centered wordmarks, at least 50 transparent pixels between rows. Uniform uppercase lettering size across all rows, longer labels naturally wider. Generous empty transparent margins all around, no wordmark touches another.\nConstraints: every phrase exactly once, exactly spelled, no extra headings, no captions, no sample values, no numbers, no mockup scene. No glass panels, cards, UI containers, steel frames, gold medals, carbon fiber, ornamental stripes, military stencils, distressed texture, soft glow, decorative logos or branding. Not a remake of any existing bitmap or font sprite: newly draw the letterforms and bevel details. Transparent background, including between and around each cutout.",
+      "original_generation_path": "/Users/hasik/.codex/generated_images/01a1a102-0b24-7620-86d4-c6e71b9a0532/exec-007f744f-96f6-40df-bbfb-9e5aed0c4d17.png",
+      "sha256": "cec1480ae3a540e01da28f2d9bc87ea0cde27658dbb3f3c9ff1ff7f52be4bf37"
+    },
+    {
+      "file": "rank-digits-gold.png",
+      "prompt": "Use case: stylized-concept. Asset type: original high-resolution videogame HUD numeral kit, transparent background. Newly draw crisp forward-italic late-1990s Japanese console arcade racing numbers, emphatic heavy squared grotesk, readable large counters and equal numeral height and advance. Soft cream-gold front faces, champagne bevel highlights, modest bronze lower bevel, short hard black extrusion lower right. Elegant polished videogame gold rather than jewelry, flat front-facing camera, no environment.\nExact composition: ten independent glyph cutouts in a precise 5-column, 2-row grid. FIRST ROW, left to right: \"0\" \"1\" \"2\" \"3\" \"4\". SECOND ROW, left to right: \"5\" \"6\" \"7\" \"8\" \"9\". Each single numeral centered inside its own equally sized imaginary cell, never touching neighbors, identical font and size, generous fully transparent gutters and outer margin. Use canvas around 2048x1024. No captions, no row labels, no backgrounds behind glyphs, no red plates, no panels, no logos, no rays, no glow, no checkerboard, no distressed speckles. Only these ten gold glyphs with genuine alpha. Original letterform geometry, not enlarged sprites from any game.",
+      "original_generation_path": "/Users/hasik/.codex/generated_images/01a1a102-0b24-7620-86d4-c6e71b9a0532/exec-af1dbdf8-63be-4730-90c0-5a5125b18307.png",
+      "sha256": "fd6b5b65eaaaaac3c10bf6637f6cc3ddf565a907b9e5f57a2fd969306f1185ae"
+    },
+    {
+      "file": "timer-digits-white.png",
+      "prompt": "Use case: stylized-concept. Asset type: original high-resolution arcade racing HUD timer glyph kit with actual transparency. Newly authored bold slightly forward-italic squared console racing figures: clean ivory-white faces with extremely subtle cool-silver bevel, thin charcoal edge, small hard dark lower-right shadow. Not a segmented electronic clock, not mechanical speed digits. Legibility at small sizes, consistent uniform stroke, clear open counters. No background panels.\nA precise 6-column by 3-row asset grid, all equal square cells, around 2048x1024 canvas. Exact characters one per cell, left to right. Row 1: 0 1 2 3 4 5. Row 2: 6 7 8 9 : . Row 3: / - + ' \" %. The last two quotation marks are standalone timer punctuation; double quote contains two marks and apostrophe contains one. All ten numbers have identical height and equal advance; punctuation correctly small and aligned to the same baseline within its cell. Wide completely transparent gutters, especially between narrow glyphs. Every character must appear exactly once with no extra text. High resolution anti-aliasing, no pixelation, no glitter or distressed edges, no frames, plates, backgrounds, branding or watermarks.",
+      "original_generation_path": "/Users/hasik/.codex/generated_images/01a1a102-0b24-7620-86d4-c6e71b9a0532/exec-1a3f01ef-5717-401b-a200-7099b6baeeb6.png",
+      "sha256": "34f7f0d53adfa62285edb9ca2e2b6fc6153a9064274754486083e30546a08f56"
+    },
+    {
+      "file": "race-announcements.png",
+      "prompt": "Use case: stylized-concept. Asset type: original high-resolution racing HUD race-announcement wordmark set, actual transparent background. Design newly authored late-1990s Japanese arcade console racing lettering, clean polished bevels, strongly forward-italic heavy squared grotesk, high contrast face, sharp charcoal contour and compact lower-right black extrusion. Similar exuberant race typography to cream-gold position numerals and white text on red rank strips, without copying any existing bitmap. Not modern minimalist UI.\nSix horizontal independent cutout rows on a tall transparent canvas around 1536x2048. Row 1 exact text \"READY\" in warm amber-gold. Row 2 exact text \"GO!\" in bright clean green with light mint highlights. Row 3 exact text \"FINISH\" in cream-gold with champagne bevels. Row 4 exact text \"WRONG WAY\" in white faces with a restrained vivid red edge and charcoal shadow. Row 5 exact text \"REPLAY\" in ivory-white with a charcoal edge. Row 6 has three equally sized independent large gold countdown digits, left to right \"3\" \"2\" \"1\", separated by generous transparent space. All wordmarks have matching tilt, face treatment and extrusion direction. Generous clear gutters between every row and character. No backplates of any kind, no red rectangles, no dashboard, no scene, no symbols beyond the exclamation mark, no decorative streaks, no captions, no extra text, no glow, no dirt, no logos, no medal frames. Every cutout on genuine transparent background.",
+      "original_generation_path": "/Users/hasik/.codex/generated_images/01a1a102-0b24-7620-86d4-c6e71b9a0532/exec-54c6971c-87d8-4de3-a0c9-de6ff33c60df.png",
+      "sha256": "491af0fddff57ca99194b91a4b0adf11afe5f348fd6fce76f6f881128578a6a5"
+    }
+  ],
+  "distribution_authorization": {
+    "actor": "project_owner",
+    "date": "2026-11-14",
+    "statement": "wyglada swietnie. Robmy. Te mozemy bundlowac, bo nie sa na podstawie tego co bylo",
+    "scope": "The four generated sources and their mechanical runtime atlas; existing speedometer excluded."
+  },
+  "runtime": {
+    "file": "assets/ui/hud/runtime/atlas.png",
+    "sha256": "9833b06d80cf0c3c6ca2cb0b232ca47450ca9fcf597aef0f197cda155d2a3a6e",
+    "regions": "assets/ui/hud/runtime/regions.inc",
+    "regions_sha256": "c142014da3705bf2f45e51134d578b195b747792c50e6747fe536690decc3a3e",
+    "preparation_tool": "tools/rage_hud_art.c",
+    "alpha": "premultiplied_rgba",
+    "delivery": "embedded_in_executable",
+    "preparation_tool_sha256": "935aa19ffc43249afedecaf48308cf9ab0ab23bf4cdabc1387b376175dacee14"
+  }
+}

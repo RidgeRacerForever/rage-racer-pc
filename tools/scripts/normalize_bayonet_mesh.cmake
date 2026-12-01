@@ -1,0 +1,6 @@
+file(REMOVE "${INPUT}.symmetry.tmp")
+execute_process(COMMAND "${TOOL}" "${INPUT}" "${INPUT}.symmetry.tmp" 64 RESULT_VARIABLE result)
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "Bayonet shading symmetry validation failed")
+endif()
+file(RENAME "${INPUT}.symmetry.tmp" "${INPUT}")

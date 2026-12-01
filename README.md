@@ -24,3 +24,19 @@ Archive SHA-256 for the track pack:
 ```text
 530f96b6c64916e86675987145aec4dbbef24fa6e7fb219f7abe4bf17ca4837e
 ```
+
+## Build the desktop apps
+
+Clone this repository with its pinned submodules. On Apple Silicon install Xcode's command-line tools, CMake and Ninja. Download the [Filament 1.81.0 macOS SDK](https://github.com/google/filament/releases/tag/v1.81.0) and extract it. The SDK directory contains `bin/matc`, `include` and `lib/arm64`.
+
+```sh
+git clone --recurse-submodules https://github.com/RidgeRacerForever/rage-racer-pc.git
+cd rage-racer-pc
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DRAGE_FILAMENT_SDK="/absolute/path/to/filament" \
+  -DRAGE_EMBED_AUTHORED_CARS=OFF -DRAGE_EMBED_REALISTIC_CARS=OFF \
+  -DRAGE_RACER_RELEASE_VERSION=2026.12.1
+cmake --build build --target rage-racer rage-racer-filament
+```
+
+Open either app in the build directory and follow the first-launch instructions above. For an SDL-only build, omit the SDK option and build the `rage-racer` target. Filament uses the macOS Metal backend.

@@ -1,0 +1,96 @@
+material {
+    name : RaceMaterial,
+    shadingModel : lit,
+    flipUV : false,
+    blending : masked,
+    maskThreshold : 0.3,
+    doubleSided : true,
+    variables : [road],
+    requires : [uv0, color, custom0],
+    parameters : [
+        { type : sampler2d, name : albedo },
+        { type : sampler2d, name : pavement },
+        { type : float4, name : tint },
+        { type : float, name : roadKind },
+        { type : float, name : roughness },
+        { type : float, name : coating },
+        { type : float3, name : zoneLight },
+        { type : bool, name : windowGlass },
+        { type : bool, name : contactReceiver },
+        { type : float3, name : emission },
+        { type : int, name : lampCount },
+        { type : float4[8], name : lampBounds },
+        { type : float4[8], name : lampColor },
+        { type : float, name : metallic }
+    ]
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs m) {
+        m.road = getCustom0();
+    }
+}
+fragment {
+    // RAGE_ASPHALT
+    void material(inout MaterialInputs m) {
+        prepareMaterial(m);
+        vec4 texel = texture(materialParams_albedo,getUV0());
+        if (materialParams.roadKind > 0.0) {
+            float coverage;
+            texel.rgb = trialAsphalt(texel.rgb, getUserWorldPosition() * 32.0, getUV0(), coverage);
+            texel.a = max(texel.a, coverage);
+        }
+        m.baseColor = texel * materialParams.tint * vec4(min(vec3(1.0),getColor().rgb*2.0),getColor().a);
+#ifdef TRANSPARENT_SURFACE
+        if(materialParams.windowGlass) {
+            float facing=abs(dot(getWorldNormalVector(),getWorldViewVector()));
+            m.baseColor.a=mix(materialParams.tint.a,0.96,pow(1.0-clamp(facing,0.0,1.0),5.0));
+            m.baseColor.rgb=pow(clamp(materialParams.tint.rgb,0.0,1.0),vec3(2.2));
+        }
+        m.baseColor.rgb *= m.baseColor.a;
+#endif
+        vec3 zone = clamp(materialParams.zoneLight,0.0,1.0);
+        float zoneReflection = smoothstep(0.30,0.85,min(zone.r,min(zone.g,zone.b)));
+        m.baseColor.rgb *= zone;
+        m.ambientOcclusion = min(zone.r,min(zone.g,zone.b));
+        if (materialParams.contactReceiver && getMaterialGlobal0().w > 0.0) {
+            vec3 offset = getUserWorldPosition() - getMaterialGlobal0().xyz;
+            vec4 lateral = getMaterialGlobal1(), forward = getMaterialGlobal2();
+            vec2 footprint = abs(vec2(dot(offset,lateral.xyz)*lateral.w,
+                                      dot(offset,forward.xyz)*forward.w));
+            vec3 up = cross(forward.xyz,lateral.xyz);
+            float gap = abs(dot(offset,up));
+            float edge = length(max(footprint-vec2(0.69,0.68),vec2(0.0)));
+            float contact = (1.0-smoothstep(0.10,0.62,edge)) *
+                            (1.0-smoothstep(0.28,1.15,gap));
+            m.baseColor.rgb *= 1.0-0.72*contact;
+            m.ambientOcclusion *= 1.0-0.65*contact;
+        }
+        m.clearCoat = materialParams.coating * zoneReflection;
+        m.clearCoatRoughness = 0.19;
+        m.roughness = materialParams.roughness;
+        m.metallic = materialParams.metallic;
+        vec3 glow=texel.rgb*materialParams.emission;
+        float brightness=dot(texel.rgb,vec3(0.2126,0.7152,0.0722));
+        for(int i=0;i<materialParams.lampCount;i++) {
+            vec4 bounds=materialParams.lampBounds[i];
+            vec2 p=(getUV0()-bounds.xy)/(bounds.zw-bounds.xy);
+            if(any(lessThan(p,vec2(0.0))) || any(greaterThanEqual(p,vec2(1.0)))) continue;
+            vec4 light=materialParams.lampColor[i];
+            float kind=light.w;
+            vec2 lens=2.0*p-1.0;
+            if(kind>2.5 && kind<4.5) {
+                if(kind>3.5) p.x=1.0-p.x;
+                float left=0.185*p.y;
+                lens.x=2.0*(p.x-left)/(mix(0.91,1.0,p.y)-left)-1.0;
+            }
+            if(kind>0.5 && kind<5.5) {
+                float radius=kind<1.5 || kind>4.5 ? 1.0 : (kind>2.5 ? 0.08 : 0.18);
+                if(length(max(abs(lens)-vec2(1.0-radius),vec2(0.0)))>radius) continue;
+            }
+            float mask=kind>1.5 ? clamp(brightness*4.0,0.08,1.0) : 1.0;
+            if(kind>5.5) mask*=smoothstep(0.45,0.78,brightness);
+            glow+=mask*light.rgb;
+        }
+        m.emissive=vec4(glow,0.0);
+    }
+}
