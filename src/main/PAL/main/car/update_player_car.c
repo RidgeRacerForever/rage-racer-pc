@@ -1,3 +1,4 @@
+#include "rage/driving_model.h"
 #include "game/state.h"
 #include "game/race.h"
 #include "game/car.h"
@@ -60,16 +61,18 @@ PlayerContactImpulse UpdatePlayerCar(PlayerCarRuntime *car) {
     useAlternateGearMapping = g_PadType == PAD_TYPE_NEGCON;
     car->facingBackwards = IsCarFacingBackwards(car);
 
-    ShiftPlayerGears(car, useAlternateGearMapping);
+    int r4 = PortUsesR4Handling();
+    if (!r4) ShiftPlayerGears(car, useAlternateGearMapping);
 
     UpdateCarBodyRoll(car);
 
-    if (car->verticalMotionState == CAR_VERTICAL_GROUNDED) {
+    if (!r4 && car->verticalMotionState == CAR_VERTICAL_GROUNDED) {
         UpdatePlayerSteeringTarget(car);
     }
 
     ReadPlayerCarInput(drive);
-    UpdateCarDrivetrain(car);
+    if (r4) PortStepR4Handling(car);
+    else UpdateCarDrivetrain(car);
 
     UpdatePlayerControlFeedback(car);
 
@@ -103,6 +106,7 @@ PlayerContactImpulse UpdatePlayerCar(PlayerCarRuntime *car) {
 
     UpdatePlayerEnginePresentation(car);
     return (PlayerContactImpulse){
+        .r4 = r4,
         .speed = WrapSigned32((int64_t)car->speed - speedBeforeContact),
         .drivetrainTorque = WrapSigned32((int64_t)drive->drivetrainTorque - torqueBeforeContact),
     };

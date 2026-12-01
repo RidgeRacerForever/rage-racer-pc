@@ -25,6 +25,10 @@ Archive SHA-256 for the track pack:
 530f96b6c64916e86675987145aec4dbbef24fa6e7fb219f7abe4bf17ca4837e
 ```
 
+## Driving physics
+
+In a build from the current source, open **Options → Gameplay → Driving physics** and select **Rage Racer** (default), **R4 Drift** or **R4 Grip**, then start or restart a race. Drift cars can break traction when you turn and lift and reapply the throttle, or brake while turning. Grip cars use the R4 grip steering response. Both use the selected Rage Racer car’s gears and torque curve. The preference is saved locally. Online rooms use their server’s simulation.
+
 ## Build the desktop apps
 
 Clone this repository with its pinned submodules. On Apple Silicon install Xcode's command-line tools, CMake and Ninja. Download the [Filament 1.81.0 macOS SDK](https://github.com/google/filament/releases/tag/v1.81.0) and extract it. The SDK directory contains `bin/matc`, `include` and `lib/arm64`.

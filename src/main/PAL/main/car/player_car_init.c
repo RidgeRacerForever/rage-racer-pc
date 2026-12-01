@@ -1,3 +1,4 @@
+#include "rage/driving_model.h"
 #include "game/audio.h"
 #include "game/angle.h"
 #include "game/car.h"
@@ -123,4 +124,5 @@ void InitPlayerCar(PlayerCarRuntime *car) {
 
     PrepareCarPerformance(&car->drive);
     ResetPlayerDrivingGlobals(&car->drive);
+    PortStartPlayerHandling(car);
 }

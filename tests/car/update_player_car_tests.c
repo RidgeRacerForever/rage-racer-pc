@@ -8,6 +8,8 @@
 
 #include <string.h>
 
+int PortUsesR4Handling(void) { return 0; }
+void PortStepR4Handling(PlayerCarRuntime *car) { (void)car; }
 static int travelDivisor = 1;
 s32 SimRaceTravelDelta(s32 delta) { return delta / travelDivisor; }
 static s32 contactX, contactZ;

@@ -29,6 +29,7 @@ int UserSettingsSave(const char *path, const RagePortConfig *c,
         "force_feedback=%s\nffb_gain=%.6g\n"
         "[hud]\nanchor=%s\nshow_lap_times=%s\nshow_time_limit=%s\n"
         "[camera]\nchase_distance=%.6g\nchase_height=%.6g\nchase_turn_lookahead=%.6g\n"
+        "[gameplay]\ndriving_model=%s\n"
         "[mods]\nfast_menus=%s\n"
         "[ui]\nreduced_motion=%s\nhigh_contrast=%s\ninterface_scale=%d\n"
         "[audio]\nmaster_percent=%d\n",
@@ -47,7 +48,7 @@ int UserSettingsSave(const char *path, const RagePortConfig *c,
         s->forceFeedbackGain / 100.0,
         s->hudEdges ? "edges" : "center", s->showLapTimes ? "true" : "false",
         s->showTimeLimit ? "true" : "false", s->chaseDistance, s->chaseHeight,
-        s->chaseLookahead, s->fastMenus ? "true" : "false",
+        s->chaseLookahead, s->drivingModel==1 ? "r4-drift" : s->drivingModel==2 ? "r4-grip" : "rage-racer", s->fastMenus ? "true" : "false",
         s->reducedMotion ? "true" : "false", s->highContrast ? "true" : "false", s->interfaceScale?s->interfaceScale:100, s->masterPercent);
     if (length < 0 || (size_t)length >= sizeof(contents)) return 0;
     snprintf(temporary, sizeof(temporary), "%s.tmp.%" PRIu64, path, SDL_GetTicksNS());

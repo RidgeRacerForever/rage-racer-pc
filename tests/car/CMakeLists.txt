@@ -1311,3 +1311,23 @@ else()
 endif()
 add_test(NAME sim_tick COMMAND sim_tick_tests)
 set_tests_properties(sim_tick PROPERTIES LABELS unit)
+
+if(TARGET psyz)
+    add_executable(r4_handling_tests r4_handling_tests.c
+        ${CMAKE_SOURCE_DIR}/src/port/r4/handling.c)
+    target_include_directories(r4_handling_tests PRIVATE
+        ${CMAKE_SOURCE_DIR}/src/port/r4 ${CMAKE_SOURCE_DIR}/src/port/include
+        ${CMAKE_SOURCE_DIR}/include)
+    target_compile_definitions(r4_handling_tests PRIVATE __psyz=1)
+    target_link_libraries(r4_handling_tests PRIVATE rage-sim psyz)
+    add_test(NAME r4_handling COMMAND r4_handling_tests)
+    set_tests_properties(r4_handling PROPERTIES LABELS unit)
+endif()
+
+if(TARGET rage-racer-smoke)
+    add_test(NAME r4_player_driving COMMAND ${CMAKE_COMMAND}
+        -DGAME=$<TARGET_FILE:rage-racer-smoke> -DSOURCE=${CMAKE_SOURCE_DIR}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/verify_r4_driving.cmake)
+    set_tests_properties(r4_player_driving PROPERTIES LABELS e2e TIMEOUT 150
+        SKIP_REGULAR_EXPRESSION "SKIP:")
+endif()

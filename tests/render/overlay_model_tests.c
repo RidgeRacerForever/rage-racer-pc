@@ -198,11 +198,13 @@ static int TestPackActions(void){
  OverlayModelDo(&model,OVERLAY_LEFT,3);CHECK(model.values.session.fastMenus==0);
  OverlayModelSelect(&model,2);OverlayModelDo(&model,OVERLAY_RIGHT,4);CHECK(model.values.session.reducedMotion&&model.sessionPending);
  OverlayModelDo(&model,OVERLAY_LEFT,5);CHECK(!model.values.session.reducedMotion);
- CHECK(OverlayModelSettingCount(&model)==4);
+ CHECK(OverlayModelSettingCount(&model)==5);
  OverlayModelSelect(&model,3);OverlayModelDo(&model,OVERLAY_ACTIVATE,6);CHECK(model.showRecords);
  OverlayModelDo(&model,OVERLAY_CLOSE,7);CHECK(!model.showRecords && model.selected==3);
- model.canStartRace=1;CHECK(OverlayModelSettingCount(&model)==5);
- OverlayModelSelect(&model,4);OverlayModelDo(&model,OVERLAY_ACTIVATE,8);CHECK(model.randomRace);
+ OverlayModelSelect(&model,4);OverlayModelDo(&model,OVERLAY_RIGHT,8);CHECK(model.values.session.drivingModel==1);
+ OverlayModelDo(&model,OVERLAY_RIGHT,8);CHECK(model.values.session.drivingModel==2);
+ model.canStartRace=1;CHECK(OverlayModelSettingCount(&model)==6);
+ OverlayModelSelect(&model,5);OverlayModelDo(&model,OVERLAY_ACTIVATE,8);CHECK(model.randomRace);
  return 0;
 }
 

@@ -71,6 +71,7 @@ int main(int argc, char **argv) {
     session.masterPercent = 65;
     session.fastMenus = 1;
     session.reducedMotion = 1;
+    session.drivingModel = 2;
     session.highContrast = 1;
     session.interfaceScale = 105;
     session.chaseDistance = 2;
@@ -144,6 +145,7 @@ int main(int argc, char **argv) {
     PortConfigDefaults(&config);
     PortConfigApplyRuntime(&config);
     CHECK(config.modernFps == 144 && fabsf(config.modernBrightness - 1.25f) < 0.001f);
+    CHECK(strcmp(RuntimeConfigGet("gameplay.driving_model"),"r4-grip")==0);
     RuntimeConfigIsolateUserSettings();
     CHECK(RuntimeConfigInit(1, normal));
     PortConfigDefaults(&config);

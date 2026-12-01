@@ -202,6 +202,8 @@ static const char *const kHdVerify[]={"Verify"};
 static const char *const kHdDownload[]={"Open downloader"};
 ACCESSORS(RandomTimeOfDay, v->session.randomTimeOfDay != 0,
           v->session.randomTimeOfDay = i)
+static const char *const drivingNames[]={"Rage Racer","R4 Drift","R4 Grip"};
+ACCESSORS(DrivingModel, v->session.drivingModel, v->session.drivingModel = i)
 ACCESSORS(FastMenus, v->session.fastMenus != 0, v->session.fastMenus = i)
 ACCESSORS(ReducedMotion, v->session.reducedMotion != 0, v->session.reducedMotion = i)
 ACCESSORS(HighContrast, v->session.highContrast != 0, v->session.highContrast = i)
@@ -272,7 +274,7 @@ static const OverlaySetting kControls[] = {
      1, kOpenNames, HdZero, HdSet, 0},
 };
 
-enum { GAMEPLAY_TROPHIES = 3, GAMEPLAY_RANDOM_RACE };
+enum { GAMEPLAY_TROPHIES = 3, GAMEPLAY_DRIVING_MODEL, GAMEPLAY_RANDOM_RACE };
 static const OverlaySetting kGameplay[] = {
     SETTING("Fast menus", "Menu transitions and selection animations run at 2x speed.",
             kSwitchNames, FastMenus),
@@ -281,6 +283,7 @@ static const OverlaySetting kGameplay[] = {
     SETTING("Reduced motion", "Short fades without menu movement.", kSwitchNames, ReducedMotion),
     [GAMEPLAY_TROPHIES] = {"Trophies", "View your best championship results.",
                             1, kOpenNames, HdZero, HdSet, 0},
+    [GAMEPLAY_DRIVING_MODEL] = SETTING("Driving physics","Player handling for the next single-player race.", drivingNames, DrivingModel),
     [GAMEPLAY_RANDOM_RACE] = {"Random Race", "Choose a random Custom Race from the main menu.",
                                1, kOpenNames, HdZero, HdSet, 0},
 };

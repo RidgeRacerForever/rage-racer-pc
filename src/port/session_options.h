@@ -13,6 +13,7 @@ typedef struct PortSessionOptions {
     int fullscreen;
     int randomTimeOfDay;
     int fastMenus;
+    int drivingModel;
     int reducedMotion;
     int highContrast;
     int interfaceScale; /* Menu viewport percentage. Zero uses 100%. */

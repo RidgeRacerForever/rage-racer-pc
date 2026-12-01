@@ -357,9 +357,17 @@ void SimUpdatePlayerCar(PlayerCarRuntime *car) {
      * Carrying a fraction of it forward retriggers the reset every tick. */
     int centered = car->drive.steerPos == 0 && car->steeringAngle == 0;
     s32 recoveryHeading = car->headingAngle;
+    s32 r4Yaw = car->bodyYaw, r4Speed = car->speed;
     SimBlendFields(car, &before, kPlayerFields,
                    sizeof(kPlayerFields) / sizeof(kPlayerFields[0]),
                    s_stepPhase);
+    if (impact.r4) {
+        /* R4 already advanced its own regional tick. Presentation may blend,
+         * but blending authoritative dynamics here would feed false impulses back. */
+        car->bodyYaw = r4Yaw;
+        car->headingAngle = recoveryHeading;
+        car->speed = r4Speed;
+    }
     if (centered) {
         car->drive.steerPos = 0;
         car->steeringAngle = 0;
@@ -387,7 +395,7 @@ void SimUpdatePlayerCar(PlayerCarRuntime *car) {
     }
     /* During a shift the RPM is assigned from the clutch countdown, which
      * already runs on its regional clock. Torque follows those same RPM. */
-    if (car->drive.clutch <= 0 || car->drive.motionState != CAR_MOTION_DRIVING) {
+    if (!impact.r4 && (car->drive.clutch <= 0 || car->drive.motionState != CAR_MOTION_DRIVING)) {
         static const SimField engine[] = {
             {offsetof(PlayerCarRuntime, drive.engineRpm), SIM_FIELD_S32},
             {offsetof(PlayerCarRuntime, drive.drivetrainTorque), SIM_FIELD_S32},

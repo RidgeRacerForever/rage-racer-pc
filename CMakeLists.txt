@@ -517,6 +517,8 @@ target_link_libraries(rage-own-hud PUBLIC SDL3::SDL3 rage-menu-art)
     src/port/touch_model.c
         src/port/session_options.c
         src/port/user_settings.c
+        src/port/r4/handling.c
+        src/port/r4/player.c
         src/port/race_mods.c
         src/port/race_environment_mod.c
         src/port/texture_patch.c

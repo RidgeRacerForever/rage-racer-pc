@@ -1,5 +1,6 @@
 #include "session_options.h"
 #include "race_mods.h"
+#include "rage/driving_model.h"
 #include "menu_motion.h"
 #include "console_ui.h"
 #include "runtime_config.h"
@@ -22,6 +23,7 @@ void PortSessionOptionsRead(PortSessionOptions *options) {
     options->steerDeadZone=NegconCalibrationIndex(g_NegconSteerPlay);
     options->fullscreen = Psyz_VideoIsFullscreen();
     options->randomTimeOfDay = PortRandomTimeOfDayEnabled();
+    options->drivingModel = PortDrivingPreference();
     options->fastMenus = PortFastMenusEnabled();
     options->reducedMotion = MenuMotionReduced(RuntimeConfigEnabled("ui.reduced_motion"));
     options->interfaceScale = ConsoleInterfaceScale();
@@ -54,6 +56,7 @@ void PortSessionOptionsApply(const PortSessionOptions *options) {
     if (options->fullscreen != Psyz_VideoIsFullscreen())
         Psyz_VideoSetFullscreen(options->fullscreen);
     PortSetRandomTimeOfDayEnabled(options->randomTimeOfDay);
+    PortSetDrivingPreference(options->drivingModel);
     PortSetFastMenusEnabled(options->fastMenus);
     MenuMotionSetReduced(options->reducedMotion);
     ConsoleSetHighContrast(options->highContrast);

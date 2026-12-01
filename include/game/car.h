@@ -790,6 +790,7 @@ void RunRaceIntroCamera(Camera *camera, PlayerCarRuntime *car, s32 mode);
 typedef struct PlayerContactImpulse {
     s32 speed;
     s32 drivetrainTorque;
+    int r4;
 } PlayerContactImpulse;
 
 PlayerContactImpulse UpdatePlayerCar(PlayerCarRuntime *car);

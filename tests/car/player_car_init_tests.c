@@ -9,6 +9,7 @@
 #include <string.h>
 
 CarEntry *g_CarTable;
+void PortStartPlayerHandling(PlayerCarRuntime *car) { (void)car; }
 s32 g_PlayerCarIndex;
 s16 g_GrandPrixSeries;
 s32 g_RaceSeries;

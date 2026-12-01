@@ -120,7 +120,7 @@ PlayerContactImpulse UpdatePlayerCar(PlayerCarRuntime *car) {
 
         car->speed -= 72;
         car->drive.drivetrainTorque -= 150;
-        return (PlayerContactImpulse){-72, -150};
+        return (PlayerContactImpulse){.speed=-72, .drivetrainTorque=-150};
     }
     if (landingFixture) {
         car->wheelRotation = ((car->wheelRotation + 3000) & ANGLE_MASK) | CAR_WHEEL_BLUR_FLAG;
