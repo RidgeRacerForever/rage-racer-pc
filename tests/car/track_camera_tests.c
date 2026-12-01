@@ -507,7 +507,7 @@ int main(void) {
         g_RacePhase = RACE_PHASE_ACTIVE;
         g_Camera.previousMode = TRACK_CAMERA_CHASE;
         UpdateCamera(&g_Camera, CAMERA_VIEW_CAR, player);
-        if (g_Camera.view.angleX != 0x40) {
+        if (g_Camera.view.angleX != 38) {
             puts("FAIL camera switch should take the new view immediately");
             s_failures++;
         }
@@ -515,7 +515,7 @@ int main(void) {
         player->bodyRoll -= 16;
         player->bodyYaw += 20;
         UpdateCamera(&g_Camera, CAMERA_VIEW_CAR, player);
-        if (g_Camera.view.angleX != 0x48 || g_Camera.view.angleZ != 0x5c ||
+        if (g_Camera.view.angleX != 43 || g_Camera.view.angleZ != 0x5c ||
             g_Camera.view.angleY != player->bodyYaw) {
             puts("FAIL player camera damping on imported course");
             s_failures++;

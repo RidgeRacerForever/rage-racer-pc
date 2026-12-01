@@ -21,8 +21,9 @@ void CameraLoadViewPositionFromCar(GameViewWork *view,
 void CameraLoadViewPoseFromCar(GameViewWork *view,
                                const GameCarRuntime *car);
 void CameraBuildCarRotation(Matrix *rotation, const GameCarRuntime *car);
+void CameraBuildPitchedRotation(Matrix *rotation, const GameCarRuntime *car, s32 pitch);
 void CameraViewFromCarBlock(Camera *camera, GameCarRuntime *car, GameViewWork *view);
-void CameraViewFromChaseCamera(Camera *camera, GameCarRuntime *car, GameViewWork *view);
+void CameraViewFromChaseCamera(Camera *camera, GameCarRuntime *car, GameViewWork *view, s32 pitch);
 void CameraViewFromBlendedNode(Camera *camera, GameCarRuntime *car, GameViewWork *view,
                                s32 cameraNodeIndex);
 void CameraViewFromCamPath(Camera *camera, GameCarRuntime *car, GameViewWork *view,

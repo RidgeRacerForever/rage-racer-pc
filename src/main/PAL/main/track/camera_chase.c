@@ -112,7 +112,7 @@ static void UpdateChaseYawStep(CameraChase *chase, s32 targetYaw,
  * distances, settling its yaw towards where the car is pointing rather than
  * snapping to it.
  */
-void CameraViewFromChaseCamera(Camera *camera, GameCarRuntime *car, GameViewWork *view) {
+void CameraViewFromChaseCamera(Camera *camera, GameCarRuntime *car, GameViewWork *view, s32 pitch) {
     Matrix cameraRotation;
     s32 chaseDistance;
     s32 chaseTargetYaw;
@@ -162,7 +162,7 @@ void CameraViewFromChaseCamera(Camera *camera, GameCarRuntime *car, GameViewWork
     BuildRotMatrixX(&matrixWork, -0x80);
     MulMatrix2(&matrixWork, &cameraRotation);
     camera->chase.previousYaw = camera->chase.yaw;
-    CameraBuildCarRotation(&objectRotation, car);
+    CameraBuildPitchedRotation(&objectRotation, car, pitch);
     TransposeMatrix(&objectRotation, &inverseObjectRotation);
     MulMatrix2(&cameraRotation, &objectRotation);
     TransposeMatrix(&objectRotation, &matrixWork);

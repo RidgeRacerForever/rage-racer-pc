@@ -19,10 +19,14 @@ void CameraLoadViewPoseFromCar(GameViewWork *view,
 }
 
 void CameraBuildCarRotation(Matrix *rotation, const GameCarRuntime *car) {
+    CameraBuildPitchedRotation(rotation, car, car->bodyPitch);
+}
+
+void CameraBuildPitchedRotation(Matrix *rotation, const GameCarRuntime *car, s32 pitch) {
     Matrix axisRotation;
 
     BuildRotMatrixY(rotation, car->bodyYaw);
-    BuildRotMatrixX(&axisRotation, car->bodyPitch);
+    BuildRotMatrixX(&axisRotation, pitch);
     MulMatrix2(&axisRotation, rotation);
     BuildRotMatrixZ(&axisRotation, car->bodyRoll);
     MulMatrix2(&axisRotation, rotation);

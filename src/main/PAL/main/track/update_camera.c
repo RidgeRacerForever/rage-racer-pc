@@ -111,13 +111,23 @@ void UpdateCamera(Camera *camera, CameraViewMode cameraModeSel, GameCarRuntime *
     } else {
         cameraMode = 0;
     }
+    /* Follow the grade while keeping the driving horizon steadier than the
+     * chassis. Use the same pitch for both ends of the chase arm. */
+    s32 drivingPitch = car->bodyPitch;
+    if (car == AsRivalCar(&g_PlayerCar) && cameraModeSel < CAMERA_VIEW_TRACK &&
+        g_RacePhase == RACE_PHASE_ACTIVE) {
+        s32 signedPitch = (s32)(((u32)drivingPitch + 0x800u) & ANGLE_MASK) - 0x800;
+        drivingPitch = signedPitch * 3 / 5;
+    }
     switch (cameraMode) {
     default:
     case TRACK_CAMERA_CAR:
         CameraViewFromCarBlock(camera, car, view);
+        if (drivingPitch != car->bodyPitch)
+            view->angleX = CameraAddWord(drivingPitch, car->tiltCounter);
         break;
     case TRACK_CAMERA_CHASE:
-        CameraViewFromChaseCamera(camera, car, view);
+        CameraViewFromChaseCamera(camera, car, view, drivingPitch);
         break;
     case TRACK_CAMERA_BLENDED_NODE:
         CameraViewFromBlendedNode(camera, car, view, cameraNodeIndex);

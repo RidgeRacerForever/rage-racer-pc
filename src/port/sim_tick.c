@@ -494,7 +494,7 @@ void SimRaceTrace(void) {
             "racetrace frame=%d tick=%u hz=%d x=%d z=%d speed=%d rpm=%d "
             "gear=%d heading=%d yaw=%d progress=%d rival0=%d,%d timer=%d accelerator=%d "
             "y=%d model_y=%d pitch=%d roll=%d vertical_state=%d "
-            "pad=%02x held=%04x brake=%d clutch=%d motion=%d throttle_axis=%d brake_axis=%d steer_pos=%d\n",
+            "pad=%02x held=%04x brake=%d clutch=%d motion=%d throttle_axis=%d brake_axis=%d steer_pos=%d camera_mode=%d camera_y=%d camera_pitch=%d\n",
             g_FrameCounter, s_traceTick++,
             SimRaceFrameHz(),
             car->x, car->z, car->speed, car->drive.engineRpm, car->drive.gear,
@@ -504,5 +504,6 @@ void SimRaceTrace(void) {
             car->bodyPitch, car->bodyRoll, car->verticalMotionState,
             (unsigned)(u8)g_PadType, (unsigned)(u16)g_PadHeld,
             car->drive.brakeInput, car->drive.clutch, car->drive.motionState,
-            g_NegconAnalogI, g_NegconAnalogII, car->drive.steerPos);
+            g_NegconAnalogI, g_NegconAnalogII, car->drive.steerPos,
+            g_Camera.mode, g_Camera.view.y, g_Camera.view.angleX);
 }
